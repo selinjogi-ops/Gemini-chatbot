@@ -1,0 +1,30 @@
+[TEST DATA NOTICE: Sample School Data Only]
+- RPGS001 is a sample school ID for testing and integration demos only.
+- This content is not verified or officially approved school information.
+- Replace this with official, school-approved data before production deployment.
+- Each school must have its own <school_id>.txt file inside backend/data/schools/.
+
+# Right Path Global School (RPGS)
+
+## School Overview
+Right Path Global School (RPGS) is located in Muvattupuzha, near Muvattupuzha Market Bus Stand, Kerala.
+
+The school was founded in 2012 by the Right-Path Educational Trust.
+
+## School Motto
+"We build the citizens of tomorrow."
+
+## Educational Philosophy
+RPGS believes that children should be nurtured with care and love because they are the future of the nation and the responsible citizens of tomorrow.
+
+The school focuses on identifying the potential of every individual child, developing their skills, and helping them pursue worthy goals and serve the nation.
+
+## Activities and Learning Approach
+The school encourages students to participate in:
+
+- Physical Education
+- Yoga
+- Karate
+- Co-Curricular Activities (CCA)
+
+RPGS follows a joyful and experimental learning approach that encourages students to participate wholeheartedly in learning activities.

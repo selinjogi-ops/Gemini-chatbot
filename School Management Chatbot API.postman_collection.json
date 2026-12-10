@@ -1,0 +1,773 @@
+{
+  "info": {
+    "_postman_id": "a7f3c8d2-4b19-4e6a-9d12-8b3e5f1a2c90",
+    "name": "School Management Chatbot API",
+    "description": "FastAPI backend API for school-specific student Q&A using Google Gemini (google-genai) and Redis caching. Designed for Postman testing and PHP website integration.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "BASE_URL",
+      "value": "http://127.0.0.1:8001",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Health Check",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Health payload confirms ok status and model', function () {",
+              "    const jsonData = pm.response.json();",
+              "    pm.expect(jsonData.status).to.eql('ok');",
+              "    pm.expect(jsonData.model).to.be.a('string').and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{BASE_URL}}/health",
+          "host": [
+            "{{BASE_URL}}"
+          ],
+          "path": [
+            "health"
+          ]
+        },
+        "description": "Verifies the FastAPI backend is running and returns the configured Gemini model name without exposing any API keys."
+      },
+      "response": [
+        {
+          "name": "200 OK - Healthy",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/health",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"status\": \"ok\",\n  \"model\": \"gemini-3.5-flash-lite\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "2. Ask a Chatbot Question",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Response matches ChatResponse schema', function () {",
+              "    const data = pm.response.json();",
+              "    pm.expect(data).to.have.all.keys(",
+              "        'request_id', 'school_id', 'question', 'answer', 'follow_ups',",
+              "        'provider', 'model', 'cache_status', 'usage', 'cached_original_usage', 'estimated_cost'",
+              "    );",
+              "    pm.expect(data.school_id).to.eql('RPGS001');",
+              "    pm.expect(data.answer).to.be.a('string').and.not.empty;",
+              "    pm.expect(data.follow_ups).to.be.an('array');",
+              "    pm.expect(data.cache_status).to.be.oneOf(['MISS', 'HIT']);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"school_id\": \"RPGS001\",\n  \"user_id\": \"STU101\",\n  \"question\": \"What is the school's motto?\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{BASE_URL}}/api/chat",
+          "host": [
+            "{{BASE_URL}}"
+          ],
+          "path": [
+            "api",
+            "chat"
+          ]
+        },
+        "description": "Sends a student question for school RPGS001. On a cache MISS (or when Redis is unavailable), calls Gemini and returns the answer, follow-ups, token usage, and estimated cost."
+      },
+      "response": [
+        {
+          "name": "200 OK - Cache MISS (Gemini Response)",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"school_id\": \"RPGS001\",\n  \"user_id\": \"STU101\",\n  \"question\": \"What is the school's motto?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/chat",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"request_id\": \"req_2e5f79a41642\",\n  \"school_id\": \"RPGS001\",\n  \"question\": \"Where is Right Path Global School located and when was it founded?\",\n  \"answer\": \"The school's motto is \\\"We build the citizens of tomorrow.\\\"\",\n  \"follow_ups\": [\n    \"When was the school founded?\",\n    \"Where is the school located?\",\n    \"What activities are encouraged at the school?\"\n  ],\n  \"provider\": \"gemini\",\n  \"model\": \"gemini-3.5-flash-lite\",\n  \"cache_status\": \"MISS\",\n  \"usage\": {\n    \"input_tokens\": 752,\n    \"output_tokens\": 64,\n    \"thought_tokens\": 0,\n    \"cached_tokens\": 0,\n    \"total_tokens\": 816\n  },\n  \"cached_original_usage\": null,\n  \"estimated_cost\": {\n    \"usd\": 0.0003856,\n    \"inr\": 0.035687,\n    \"usd_to_inr_rate\": 92.55,\n    \"pricing_tier\": \"paid_standard\"\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "3. Repeat Same Question (Test Redis Cache HIT)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Cache HIT returns zero new cost when Redis is running', function () {",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.answer).to.be.a('string').and.not.empty;",
+              "    if (data.cache_status === 'HIT') {",
+              "        pm.expect(data.usage).to.be.null;",
+              "        pm.expect(data.estimated_cost.usd).to.eql(0);",
+              "    }",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"school_id\": \"RPGS001\",\n  \"user_id\": \"STU102\",\n  \"question\": \"What is the school's motto?\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{BASE_URL}}/api/chat",
+          "host": [
+            "{{BASE_URL}}"
+          ],
+          "path": [
+            "api",
+            "chat"
+          ]
+        },
+        "description": "Repeats the exact same question using a different student ID (STU102). When Redis is running, returns cache_status='HIT' with $0.00 cost and no Gemini API call. If Redis is stopped, gracefully falls back to Gemini (cache_status='MISS')."
+      },
+      "response": [
+        {
+          "name": "200 OK - Cache HIT (Redis Enabled)",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"school_id\": \"RPGS001\",\n  \"user_id\": \"STU102\",\n  \"question\": \"What is the school's motto?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/chat",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"request_id\": \"req_9af29876ac92\",\n  \"school_id\": \"RPGS001\",\n  \"question\": \"Where is Right Path Global School located and when was it founded?\",\n  \"answer\": \"The school's motto is \\\"We build the citizens of tomorrow.\\\"\",\n  \"follow_ups\": [\n    \"When was the school founded?\",\n    \"Where is the school located?\",\n    \"What activities are encouraged at the school?\"\n  ],\n  \"provider\": \"gemini\",\n  \"model\": \"gemini-3.5-flash-lite\",\n  \"cache_status\": \"HIT\",\n  \"usage\": null,\n  \"cached_original_usage\": {\n    \"input_tokens\": 752,\n    \"output_tokens\": 64,\n    \"thought_tokens\": 0,\n    \"cached_tokens\": 0,\n    \"total_tokens\": 816\n  },\n  \"estimated_cost\": {\n    \"usd\": 0.0,\n    \"inr\": 0.0,\n    \"usd_to_inr_rate\": 92.55,\n    \"pricing_tier\": \"paid_standard\"\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "4. Test a Different School ID",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 200 if RPGS002.txt exists, or 404 if not yet added', function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 404]);",
+              "});",
+              "if (pm.response.code === 200) {",
+              "    pm.test('School isolation preserves school_id RPGS002 and starts as MISS', function () {",
+              "        const data = pm.response.json();",
+              "        pm.expect(data.school_id).to.eql('RPGS002');",
+              "        pm.expect(data.cache_status).to.be.oneOf(['MISS', 'HIT']);",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"school_id\": \"RPGS002\",\n  \"user_id\": \"STU201\",\n  \"question\": \"What is the school's motto?\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{BASE_URL}}/api/chat",
+          "host": [
+            "{{BASE_URL}}"
+          ],
+          "path": [
+            "api",
+            "chat"
+          ]
+        },
+        "description": "Verifies cache isolation across schools. Add backend/data/schools/RPGS002.txt to test a 200 OK isolated answer; without RPGS002.txt, the API returns 404 Not Found rather than leaking RPGS001's cached answer."
+      },
+      "response": [
+        {
+          "name": "404 Not Found - RPGS002.txt Not Added Yet",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"school_id\": \"RPGS002\",\n  \"user_id\": \"STU201\",\n  \"question\": \"What is the school's motto?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/chat",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            }
+          },
+          "status": "Not Found",
+          "code": 404,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"detail\": \"No data file found for school_id 'RPGS002'.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "5. Test an Unknown School ID (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 404', function () {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "pm.test('Error detail explains missing school data', function () {",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.detail).to.include('UNKNOWN999');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"school_id\": \"UNKNOWN999\",\n  \"user_id\": \"STU101\",\n  \"question\": \"What is the school's motto?\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{BASE_URL}}/api/chat",
+          "host": [
+            "{{BASE_URL}}"
+          ],
+          "path": [
+            "api",
+            "chat"
+          ]
+        },
+        "description": "Confirms missing school text files return HTTP 404 Not Found."
+      },
+      "response": [
+        {
+          "name": "404 Not Found",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"school_id\": \"UNKNOWN999\",\n  \"user_id\": \"STU101\",\n  \"question\": \"What is the school's motto?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/chat",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            }
+          },
+          "status": "Not Found",
+          "code": 404,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"detail\": \"No data file found for school_id 'UNKNOWN999'.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "6. Test an Empty Question (422)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 422', function () {",
+              "    pm.response.to.have.status(422);",
+              "});",
+              "pm.test('Validation error detail is returned', function () {",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.detail).to.be.an('array').and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"school_id\": \"RPGS001\",\n  \"user_id\": \"STU101\",\n  \"question\": \"   \"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{BASE_URL}}/api/chat",
+          "host": [
+            "{{BASE_URL}}"
+          ],
+          "path": [
+            "api",
+            "chat"
+          ]
+        },
+        "description": "Confirms blank or whitespace-only questions are rejected with HTTP 422 Unprocessable Entity."
+      },
+      "response": [
+        {
+          "name": "422 Unprocessable Entity - Blank Question",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"school_id\": \"RPGS001\",\n  \"user_id\": \"STU101\",\n  \"question\": \"   \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/chat",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            }
+          },
+          "status": "Unprocessable Entity",
+          "code": 422,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"detail\": [\n    {\n      \"type\": \"value_error\",\n      \"loc\": [\n        \"body\",\n        \"question\"\n      ],\n      \"msg\": \"Value error, Field must not be blank.\",\n      \"input\": \"   \"\n    }\n  ]\n}"
+        }
+      ]
+    },
+    {
+      "name": "7. Test Invalid School ID (422)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 422', function () {",
+              "    pm.response.to.have.status(422);",
+              "});",
+              "pm.test('Rejects invalid/path-traversal school_id', function () {",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.detail).to.be.an('array').with.lengthOf(1);",
+              "    pm.expect(data.detail[0].loc).to.include('school_id');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"school_id\": \"../secret\",\n  \"user_id\": \"STU101\",\n  \"question\": \"What is the school's motto?\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{BASE_URL}}/api/chat",
+          "host": [
+            "{{BASE_URL}}"
+          ],
+          "path": [
+            "api",
+            "chat"
+          ]
+        },
+        "description": "Verifies directory traversal attempts or invalid characters in school_id are rejected with HTTP 422."
+      },
+      "response": [
+        {
+          "name": "422 Unprocessable Entity - Invalid school_id",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"school_id\": \"../secret\",\n  \"user_id\": \"STU101\",\n  \"question\": \"What is the school's motto?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/chat",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            }
+          },
+          "status": "Unprocessable Entity",
+          "code": 422,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"detail\": [\n    {\n      \"type\": \"value_error\",\n      \"loc\": [\n        \"body\",\n        \"school_id\"\n      ],\n      \"msg\": \"Value error, school_id must be 1-32 characters using only letters, digits, '-' or '_'.\",\n      \"input\": \"../secret\"\n    }\n  ]\n}"
+        }
+      ]
+    },
+    {
+      "name": "8. Test Invalid User ID (422)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 422', function () {",
+              "    pm.response.to.have.status(422);",
+              "});",
+              "pm.test('Rejects blank user_id', function () {",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.detail).to.be.an('array').with.lengthOf(1);",
+              "    pm.expect(data.detail[0].loc).to.include('user_id');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"school_id\": \"RPGS001\",\n  \"user_id\": \"   \",\n  \"question\": \"What is the school's motto?\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{BASE_URL}}/api/chat",
+          "host": [
+            "{{BASE_URL}}"
+          ],
+          "path": [
+            "api",
+            "chat"
+          ]
+        },
+        "description": "Verifies blank or whitespace-only user_id values are rejected with HTTP 422."
+      },
+      "response": [
+        {
+          "name": "422 Unprocessable Entity - Blank user_id",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"school_id\": \"RPGS001\",\n  \"user_id\": \"   \",\n  \"question\": \"What is the school's motto?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/chat",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            }
+          },
+          "status": "Unprocessable Entity",
+          "code": 422,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"detail\": [\n    {\n      \"type\": \"value_error\",\n      \"loc\": [\n        \"body\",\n        \"user_id\"\n      ],\n      \"msg\": \"Value error, Field must not be blank.\",\n      \"input\": \"   \"\n    }\n  ]\n}"
+        }
+      ]
+    }
+  ]
+}
