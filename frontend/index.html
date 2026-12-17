@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GJ Assistant</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main id="chat-shell" class="chat-shell" aria-label="GJ Assistant Chatbot">
+    <header class="chat-header">
+      <div class="chat-brand">
+        <div class="brand-avatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 12a8 8 0 0 1 16 0" />
+            <rect x="2.5" y="11" width="3" height="5" rx="1.5" fill="#ffffff" />
+            <rect x="18.5" y="11" width="3" height="5" rx="1.5" fill="#ffffff" />
+            <circle cx="12" cy="12" r="5" fill="#ffffff" stroke="none" />
+            <circle cx="10.2" cy="11.5" r="0.9" fill="#c91d1d" stroke="none" />
+            <circle cx="13.8" cy="11.5" r="0.9" fill="#c91d1d" stroke="none" />
+            <path d="M10.2 13.8c.5.6 1.1.9 1.8.9s1.3-.3 1.8-.9" stroke="#c91d1d" stroke-width="1.4" />
+            <path d="M19.5 16c0 2-1.8 3.2-4.2 3.4" />
+          </svg>
+        </div>
+        <h1>GJ Assistant</h1>
+      </div>
+
+      <div class="header-actions">
+        <button id="restart-button" type="button" class="header-btn">Restart</button>
+        <button id="close-button" type="button" class="header-btn header-icon-btn" aria-label="Close chat">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="6" y1="6" x2="18" y2="18" />
+            <line x1="18" y1="6" x2="6" y2="18" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section
+      id="chat-messages"
+      class="chat-messages"
+      aria-live="polite"
+      aria-label="Chat messages"
+    ></section>
+
+    <div id="loading-indicator" class="loading-indicator hidden" role="status" aria-live="polite">
+      <span class="dot"></span>
+      <span class="dot"></span>
+      <span class="dot"></span>
+      <span>Thinking...</span>
+    </div>
+
+    <p id="error-banner" class="error-banner hidden" role="alert"></p>
+
+    <form id="chat-form" class="chat-input-bar" novalidate>
+      <label class="sr-only" for="question-input">Ask your question</label>
+      <input
+        id="question-input"
+        type="text"
+        placeholder="Type your question here..."
+        autocomplete="off"
+        maxlength="2000"
+      />
+      <button id="send-button" type="submit">Send</button>
+    </form>
+  </main>
+
+  <button id="reopen-button" type="button" class="reopen-button hidden" aria-label="Open GJ Assistant">
+    GJ Assistant
+  </button>
+
+  <script src="script.js"></script>
+</body>
+</html>
